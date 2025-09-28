@@ -12,8 +12,11 @@ namespace DataAccessLayer
         public static IServiceCollection AddDataAccessLayer(this IServiceCollection services,
             IConfiguration configuration)
         {
+            string connectionStringTemplate = configuration.GetConnectionString("DefaultConnection")!;
+            //connectionStringTemplate.Replace("$MY_SQLHOST",Environment.GetEnvironmentVariable("MY_SQLHOST")
+            //                        .Replace("$MYSQL_PASSWORD",Environment.GetEnvironmentVariable("MYSQL_PASSWORD")));
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseMySQL(configuration.GetConnectionString("DefaultConnection")!));
+                options.UseMySQL(connectionStringTemplate));
 
             services.AddScoped<IProductRepository, ProductRepository>();
 

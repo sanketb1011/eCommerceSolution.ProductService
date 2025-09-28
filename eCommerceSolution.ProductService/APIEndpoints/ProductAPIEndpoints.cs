@@ -19,8 +19,12 @@ namespace eCommerceSolution.ProductApi.APIEndpoints
             app.MapGet("api/products/search/product-id/{productId:guid}", async 
                 (IProductService productService,Guid productId) =>
             {
-                var products = await productService.GetProductById(productId);
-                return Results.Ok(products);
+                var product = await productService.GetProductById(productId);
+                if (product == null) 
+                {
+                    return Results.NotFound();
+                }
+                return Results.Ok(product);
             });
 
             app.MapGet("api/products/search/{SearchString}", async
