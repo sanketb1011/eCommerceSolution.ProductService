@@ -3,7 +3,6 @@ using DataAccessLayer;
 using eCommerceSolution.ProductApi.APIEndpoints;
 using eCommerceSolution.ProductApi.Middleware;
 using FluentValidation.AspNetCore;
-using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);

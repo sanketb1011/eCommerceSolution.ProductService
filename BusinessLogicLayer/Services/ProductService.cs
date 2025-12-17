@@ -1,10 +1,10 @@
 ﻿using AutoMapper;
 using BusinessLogicLayer.DTO;
+using BusinessLogicLayer.RabbitMQ;
 using BusinessLogicLayer.ServiceContracts;
 using DataAccessLayer.Entities;
 using DataAccessLayer.RepositoryContracts;
 using FluentValidation;
-using Org.BouncyCastle.Asn1.Ocsp;
 using System.Linq.Expressions;
 
 namespace BusinessLogicLayer.Services
@@ -15,15 +15,18 @@ namespace BusinessLogicLayer.Services
         private readonly IValidator<ProductUpdateRequest> _updateValidator;
         private readonly IMapper _mapper;
         private readonly IProductRepository _productRepository;
+        private readonly IRabbitMQPublisher _rabbitMQPublisher;
         public ProductService(IValidator<ProductAddRequest> addValidator,
                                IValidator<ProductUpdateRequest> updateValidator,
                                IMapper mapper,
-                               IProductRepository productRepository)
+                               IProductRepository productRepository,
+                               IRabbitMQPublisher rabbitMQPublisher)
         {
             _addValidator = addValidator;
             _updateValidator = updateValidator;
             _mapper = mapper;
             _productRepository = productRepository;
+            _rabbitMQPublisher = rabbitMQPublisher;
         }
         public async Task<ProductResponse?> AddProduct(ProductAddRequest request)
         {
@@ -111,12 +114,22 @@ namespace BusinessLogicLayer.Services
                 string error = string.Join(", ", validationResult.Errors.Select(e => e.ErrorMessage));
                 throw new ValidationException(error);
             }
-            product = _mapper.Map<Product>(request);
-            var updatedProduct = await _productRepository.UpdateProduct(product);
+            var productToUpdate = _mapper.Map<Product>(request);
+
+            var isProductNameChanged = productToUpdate.ProductName != product.ProductName;
+            var updatedProduct = await _productRepository.UpdateProduct(productToUpdate);
             if (updatedProduct == null)
             {
                 return null;
             }
+            if (isProductNameChanged)
+            {
+                string routingKey = "product.update.name";
+                var message = new ProductNameUpdateMessage(productToUpdate.ProductId, productToUpdate.ProductName);
+
+                _rabbitMQPublisher.Publish<ProductNameUpdateMessage>(routingKey, message);
+            }
+
             return _mapper.Map<ProductResponse>(updatedProduct);
         }
     }

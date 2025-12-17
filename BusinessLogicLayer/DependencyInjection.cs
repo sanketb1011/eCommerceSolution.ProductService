@@ -1,4 +1,5 @@
 ﻿using BusinessLogicLayer.Mappers;
+using BusinessLogicLayer.RabbitMQ;
 using BusinessLogicLayer.ServiceContracts;
 using BusinessLogicLayer.Services;
 using BusinessLogicLayer.Validators;
@@ -12,6 +13,7 @@ namespace BusinessLogicLayer
         public static IServiceCollection AddBusinessLogicLayer(this IServiceCollection services)
         {
             services.AddScoped<IProductService, ProductService>();
+            services.AddTransient<IRabbitMQPublisher, RabbitMQPublisher>();
 
             services.AddValidatorsFromAssemblyContaining<ProductAddRequestValidator>();
             services.AddAutoMapper(typeof(ProductToProductResponseMappingProfile).Assembly);
